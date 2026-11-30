@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI梦幻乐园 · 网页小游戏集成平台</title>
+<meta name="description" content="AI梦幻乐园 —— 一个装满网页小游戏的梦幻乐园。不用安装、不用注册，点开就玩，新的小游戏会不断开放。" />
+<style>
+  :root {
+    --night: #070b16;
+    --night-2: #0c1428;
+    --panel: rgba(18, 27, 52, 0.62);
+    --panel-solid: #111c36;
+    --stroke: rgba(120, 160, 255, 0.18);
+    --star: #e8eefc;
+    --haze: #93a3c4;
+    --cyan: #37e6ff;
+    --magenta: #ff4fd8;
+    --lime: #8dff6b;
+    --amber: #ffcf5c;
+    --radius: 18px;
+    --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei",
+      system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    color: var(--star);
+    background:
+      radial-gradient(1100px 620px at 12% -10%, rgba(55, 230, 255, 0.14), transparent 60%),
+      radial-gradient(900px 560px at 108% 8%, rgba(255, 79, 216, 0.13), transparent 55%),
+      radial-gradient(1200px 800px at 50% 120%, rgba(120, 90, 255, 0.12), transparent 60%),
+      linear-gradient(165deg, var(--night), var(--night-2) 55%, #0a1122);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+    line-height: 1.9;
+  }
+
+  ::selection { background: rgba(55, 230, 255, 0.32); }
+
+  a { color: inherit; }
+
+  :focus-visible {
+    outline: 3px solid var(--cyan);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* ---------- night sky ---------- */
+  #sky {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+  }
+
+  .shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 28px);
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(7, 11, 22, 0.72);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    border-bottom: 1px solid rgba(120, 160, 255, 0.12);
+  }
+  .topbar .shell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 62px;
+  }
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    text-decoration: none;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .mark-glyph {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    flex: none;
+    background: conic-gradient(from 210deg, var(--cyan), var(--magenta), var(--lime), var(--cyan));
+    box-shadow: 0 6px 18px rgba(55, 230, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    position: relative;
+  }
+  .mark-glyph::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 6px;
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+    mix-blend-mode: overlay;
+  }
+  .nav {
+    display: flex;
+    gap: clamp(14px, 3vw, 28px);
+    font-size: 15px;
+  }
+  .nav a {
+    text-decoration: none;
+    color: var(--haze);
+    padding: 6px 2px;
+    transition: color 0.18s ease;
+  }
+  .nav a:hover { color: var(--star); }
+
+  /* ---------- hero: the park gate ---------- */
+  .hero {
+    padding: clamp(48px, 9vw, 96px) 0 clamp(40px, 7vw, 72px);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: clamp(28px, 5vw, 56px);
+    align-items: center;
+  }
+
+  /* the marquee sign */
+  .sign {
+    position: relative;
+    border-radius: 26px;
+    padding: clamp(26px, 5vw, 42px) clamp(26px, 5vw, 52px);
+    background:
+      radial-gradient(120% 160% at 50% -20%, rgba(255, 79, 216, 0.18), transparent 55%),
+      linear-gradient(160deg, rgba(23, 34, 66, 0.9), rgba(13, 21, 43, 0.9));
+    border: 1px solid rgba(255, 207, 92, 0.35);
+    box-shadow:
+      0 0 0 1px rgba(255, 207, 92, 0.12),
+      0 0 46px rgba(255, 207, 92, 0.16),
+      0 30px 70px rgba(0, 0, 0, 0.5);
+  }
+  .bulb {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 10px 2px rgba(255, 207, 92, 0.75);
+    transform: translate(-50%, -50%);
+    animation: twinkle 2.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 1; box-shadow: 0 0 10px 2px rgba(255, 207, 92, 0.75); }
+    50% { opacity: 0.35; box-shadow: 0 0 5px 1px rgba(255, 207, 92, 0.4); }
+  }
+
+  .sign h1 {
+    margin: 0;
+    font-size: clamp(38px, 7.2vw, 64px);
+    line-height: 1.18;
+    letter-spacing: 2px;
+    font-weight: 800;
+    background: linear-gradient(96deg, #cfeeff, var(--cyan) 34%, var(--magenta) 82%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(55, 230, 255, 0.38)) drop-shadow(0 0 34px rgba(255, 79, 216, 0.22));
+    animation: breathe 6s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { filter: drop-shadow(0 0 18px rgba(55, 230, 255, 0.38)) drop-shadow(0 0 34px rgba(255, 79, 216, 0.22)); }
+    50% { filter: drop-shadow(0 0 26px rgba(55, 230, 255, 0.55)) drop-shadow(0 0 44px rgba(255, 79, 216, 0.32)); }
+  }
+
+  .tagline {
+    margin: 18px 0 0;
+    font-size: clamp(18px, 2.6vw, 22px);
+    font-weight: 600;
+    line-height: 1.75;
+  }
+  .sub {
+    margin: 12px 0 0;
+    max-width: 30em;
+    color: var(--haze);
+    font-size: 16px;
+  }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 24px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .btn-primary {
+    color: #04101c;
+    background: linear-gradient(92deg, var(--cyan), #6ff0ff 55%, var(--lime));
+    box-shadow: 0 12px 34px rgba(55, 230, 255, 0.32);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 44px rgba(55, 230, 255, 0.45);
+  }
+  .btn-ghost {
+    color: var(--star);
+    border-color: rgba(120, 160, 255, 0.35);
+    background: rgba(20, 30, 56, 0.4);
+  }
+  .btn-ghost:hover {
+    transform: translateY(-2px);
+    border-color: rgba(55, 230, 255, 0.55);
+    background: rgba(30, 46, 86, 0.55);
+  }
+  .btn .tri { font-size: 13px; transform: translateY(0.5px); }
+
+  /* the park poster */
+  .poster {
+    position: relative;
+    justify-self: center;
+    width: min(100%, 420px);
+    transform: rotate(-1.8deg);
+    transition: transform 0.28s ease, box-shadow 0.28s ease;
+    border-radius: 16px;
+    padding: 10px;
+    background: linear-gradient(170deg, rgba(255, 207, 92, 0.28), rgba(55, 230, 255, 0.16) 55%, rgba(255, 79, 216, 0.22));
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), 0 0 40px rgba(55, 230, 255, 0.14);
+    text-decoration: none;
+  }
+  .poster:hover, .poster:focus-visible {
+    transform: rotate(-0.4deg) translateY(-4px);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6), 0 0 60px rgba(55, 230, 255, 0.28);
+  }
+  .poster img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    border-radius: 10px;
+    background: var(--panel-solid);
+  }
+  .poster .tape {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%) rotate(1.8deg);
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #2b1d00;
+    background: var(--amber);
+    box-shadow: 0 8px 20px rgba(255, 207, 92, 0.35);
+    white-space: nowrap;
+  }
+
+  /* ---------- sections ---------- */
+  .section {
+    padding: clamp(38px, 6vw, 64px) 0;
+    border-top: 1px solid rgba(120, 160, 255, 0.1);
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: clamp(22px, 4vw, 34px);
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(24px, 3.6vw, 32px);
+    letter-spacing: 1px;
+    line-height: 1.35;
+    font-weight: 800;
+  }
+  .count {
+    color: var(--haze);
+    font-size: 14px;
+  }
+
+  /* attraction card */
+  .attraction {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: clamp(20px, 3.5vw, 34px);
+    align-items: center;
+    padding: clamp(16px, 2.6vw, 22px);
+    background: var(--panel);
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+  }
+  .attraction .cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid rgba(120, 160, 255, 0.2);
+  }
+  .attraction h3 {
+    margin: 0;
+    font-size: clamp(20px, 2.8vw, 25px);
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+    font-weight: 800;
+  }
+  .attraction p {
+    margin: 10px 0 0;
+    color: var(--haze);
+    max-width: 34em;
+    font-size: 15.5px;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--cyan);
+    background: rgba(55, 230, 255, 0.1);
+    border: 1px solid rgba(55, 230, 255, 0.35);
+  }
+  .attraction .btn { margin-top: 20px; }
+
+  /* coming-soon slot */
+  .pending {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 18px clamp(16px, 2.6vw, 22px);
+    border-radius: var(--radius);
+    border: 1px dashed rgba(120, 160, 255, 0.3);
+    background: rgba(16, 24, 46, 0.35);
+    color: var(--haze);
+    font-size: 14.5px;
+  }
+  .pending .chip {
+    flex: none;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--amber);
+    background: rgba(255, 207, 92, 0.12);
+    border: 1px solid rgba(255, 207, 92, 0.4);
+  }
+
+  /* about */
+  .about p {
+    margin: 0 0 14px;
+    max-width: 42em;
+    color: var(--haze);
+    font-size: 16.5px;
+  }
+  .about p strong { color: var(--star); font-weight: 700; }
+
+  /* footer */
+  .footer {
+    border-top: 1px solid rgba(120, 160, 255, 0.1);
+    padding: 26px 0 34px;
+    color: var(--haze);
+    font-size: 13.5px;
+  }
+  .footer .shell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .footer a {
+    color: var(--haze);
+    text-decoration: none;
+  }
+  .footer a:hover { color: var(--star); }
+  .footer .links { display: flex; gap: 18px; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 880px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .poster { width: min(100%, 380px); }
+    .attraction { grid-template-columns: 1fr; }
+    .attraction .cover { max-width: 460px; }
+  }
+  @media (max-width: 520px) {
+    .topbar .shell { gap: 10px; }
+    .nav { gap: 14px; font-size: 14px; }
+    .cta-row .btn { flex: 1 1 100%; justify-content: center; }
+  }
+
+  /* ---------- reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .bulb, .sign h1 { animation: none; }
+    .btn, .poster { transition: none; }
+    .poster:hover, .poster:focus-visible, .btn-primary:hover, .btn-ghost:hover {
+      transform: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="topbar">
+    <div class="shell">
+      <a class="mark" href="./index.html">
+        <span class="mark-glyph" aria-hidden="true"></span>
+        <span>AI梦幻乐园</span>
+      </a>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#games">游乐项目</a>
+        <a href="#about">关于乐园</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 园门：marquee sign + poster -->
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <div class="sign" id="sign">
+            <h1>AI梦幻乐园</h1>
+            <p class="tagline">一个装满网页小游戏的梦幻乐园</p>
+            <p class="sub">门票免费，不用安装，点开就玩。新的小游戏会不断在这座乐园里开放。</p>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="./games/neon-breakout/index.html">
+              <span class="tri" aria-hidden="true">▶</span>玩《霓虹打砖块》
+            </a>
+            <a class="btn btn-ghost" href="#games">看看游乐项目</a>
+          </div>
+        </div>
+
+        <a class="poster" href="./games/neon-breakout/index.html" aria-label="游玩霓虹打砖块">
+          <span class="tape">霓虹打砖块</span>
+          <img src="./assets/neon-breakout-cover.png" alt="霓虹打砖块游戏画面：霓虹色砖块、小球和挡板" />
+        </a>
+      </div>
+    </section>
+
+    <!-- 游乐项目 -->
+    <section class="section" id="games">
+      <div class="shell">
+        <div class="section-head">
+          <h2>游乐项目</h2>
+          <span class="count">1 个项目开放中</span>
+        </div>
+
+        <article class="attraction">
+          <img class="cover" src="./assets/neon-breakout-cover.png" alt="霓虹打砖块游戏封面" />
+          <div>
+            <h3>霓虹打砖块</h3>
+            <p>反弹小球击碎所有砖块。5 个关卡越打越快，还有加宽挡板、子弹时间、额外生命、双倍得分这些道具，连击可以拿更高分。</p>
+            <ul class="pills">
+              <li class="pill">打砖块</li>
+              <li class="pill">5 个关卡</li>
+              <li class="pill">道具与连击</li>
+              <li class="pill">支持触屏</li>
+            </ul>
+            <a class="btn btn-primary" href="./games/neon-breakout/index.html">
+              <span class="tri" aria-hidden="true">▶</span>开始玩
+            </a>
+          </div>
+        </article>
+
+        <div class="pending">
+          <span class="chip">筹备中</span>
+          <span>下一款游乐项目正在制作中，做好就会在这里开放。</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 关于乐园 -->
+    <section class="section about" id="about">
+      <div class="shell">
+        <div class="section-head">
+          <h2>关于乐园</h2>
+        </div>
+        <p><strong>AI梦幻乐园</strong>是一个网页小游戏集成平台：所有游戏都是网页版，不用安装、不用注册，打开链接就能玩。</p>
+        <p>每做一款新游戏，就会作为新的游乐项目加入乐园，在首页直接就能找到。最高分、进度这类记录都保存在自己的浏览器里。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">
+      <span>AI梦幻乐园 · 网页小游戏集成平台</span>
+      <span class="links">
+        <a href="#games">游乐项目</a>
+        <a href="#about">关于乐园</a>
+      </span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- marquee bulbs around the sign ---------- */
+  var sign = document.getElementById("sign");
+  if (sign) {
+    var rows = [
+      { n: 12, fn: function (i, n) { return { left: (i + 0.5) / n * 100 + "%", top: "0" }; } },
+      { n: 12, fn: function (i, n) { return { left: (i + 0.5) / n * 100 + "%", top: "100%" }; } },
+      { n: 4, fn: function (i, n) { return { left: "0", top: (i + 1) / (n + 1) * 100 + "%" }; } },
+      { n: 4, fn: function (i, n) { return { left: "100%", top: (i + 1) / (n + 1) * 100 + "%" }; } }
+    ];
+    var seq = 0;
+    rows.forEach(function (row) {
+      for (var i = 0; i < row.n; i++) {
+        var pos = row.fn(i, row.n);
+        var bulb = document.createElement("span");
+        bulb.className = "bulb";
+        bulb.style.left = pos.left;
+        bulb.style.top = pos.top;
+        bulb.style.animationDelay = (-(seq * 0.21) % 2.6).toFixed(2) + "s";
+        seq++;
+        sign.appendChild(bulb);
+      }
+    });
+  }
+
+  /* ---------- starfield ---------- */
+  var canvas = document.getElementById("sky");
+  var ctx = canvas.getContext("2d");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var stars = [];
+  var w = 0, h = 0, dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildStars();
+    if (reduceMotion) draw(0);
+  }
+
+  function buildStars() {
+    var count = Math.round(Math.min(160, Math.max(70, w * h / 12000)));
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.3 + 0.3,
+        base: Math.random() * 0.45 + 0.35,
+        amp: Math.random() * 0.3 + 0.12,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.16 + 0.03
+      });
+    }
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      var alpha = reduceMotion ? s.base : s.base + Math.sin(t * 0.001 * s.speed * 10 + s.phase) * s.amp;
+      if (alpha < 0.06) alpha = 0.06;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = i % 9 === 0 ? "#9fe9ff" : (i % 13 === 0 ? "#ffd9f4" : "#eaf1ff");
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  var start = null;
+  function tick(now) {
+    if (start === null) start = now;
+    var t = now - start;
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.y -= s.speed * 0.12;
+      if (s.y < -2) { s.y = h + 2; s.x = Math.random() * w; }
+    }
+    draw(t);
+    requestAnimationFrame(tick);
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+  if (!reduceMotion) requestAnimationFrame(tick);
+})();
+</script>
+
+</body>
+</html>
