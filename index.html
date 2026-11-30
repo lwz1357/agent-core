@@ -138,6 +138,24 @@
   .stat.level .v { color: var(--lime); }
   .stat.lives .v { color: var(--magenta); letter-spacing: 2px; }
 
+  /* ---------- Game switcher nav ---------- */
+  .game-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .game-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 999px; text-decoration: none;
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap;
+    color: var(--muted); background: rgba(120, 160, 255, 0.10);
+    border: 1px solid rgba(120, 160, 255, 0.18);
+    transition: background 0.16s ease, transform 0.1s ease, border-color 0.16s ease, color 0.16s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .game-chip:hover { color: var(--text); background: rgba(120, 160, 255, 0.22); border-color: rgba(120, 160, 255, 0.4); transform: translateY(-1px); }
+  .game-chip.active {
+    color: var(--cyan); background: rgba(55, 230, 255, 0.13);
+    border-color: rgba(55, 230, 255, 0.45); box-shadow: 0 0 14px rgba(55, 230, 255, 0.25);
+    text-shadow: 0 0 10px currentColor;
+  }
+
   /* ---------- Game panel ---------- */
   .stage {
     position: relative;
@@ -314,6 +332,10 @@
         <div>
           <h1>霓虹打砖块 · Web 小游戏 Demo</h1>
           <p class="subtitle">零依赖 · 单文件 · 打开即玩 —— 适配键盘 / 鼠标 / 触屏</p>
+          <nav class="game-nav" aria-label="切换游戏">
+            <a class="game-chip active" href="index.html">🎮 打砖块</a>
+            <a class="game-chip" href="tetris.html">🕹️ 俄罗斯方块</a>
+          </nav>
         </div>
       </div>
       <div class="stats" id="stats">
